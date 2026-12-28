@@ -1,0 +1,274 @@
+<meta charset="utf-8"><title>Mi vida en Colombia · Cali</title>
+<meta name="claude:search" content="Mi vida en Colombia (Cali) is a 3D game of the centre of Cali, Colombia, played in the browser. Walk, drive or fly past the Cathedral, Plaza de Caycedo, the Museo del Oro, San Francisco church, the Cali Teatro and the Río Cali. In Spanish, with touch and keyboard controls.">
+<style>
+/* Juego a pantalla completa; un solo aspecto: atardecer caleño con placas tipo nomenclatura */
+:root{--placa:#0e5a43;--crema:#fff6e0;--sol:#ffc53d;--noche:#14211d;color-scheme:dark}
+html,body{height:100%;overflow:hidden;background:var(--noche);color:var(--crema);font-family:'Trebuchet MS',system-ui,sans-serif}
+#juego{position:relative;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+.p{position:absolute;background:var(--placa);border:2px solid var(--crema);border-radius:6px;color:var(--crema)}
+button{font:700 14px 'Trebuchet MS',system-ui,sans-serif;background:var(--placa);color:var(--crema);border:2px solid var(--crema);border-radius:6px;padding:10px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--sol)}
+#lugar{left:12px;top:12px;padding:6px 12px;max-width:62%}
+#lugar b{display:block;font-size:15px}#lugar span{font-size:12px;opacity:.85}
+#mapa{position:absolute;right:12px;top:12px;width:112px;height:112px;border:2px solid var(--crema);border-radius:6px}
+#barra{position:absolute;left:12px;right:12px;top:136px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+#barra>*{pointer-events:auto}
+select{font:700 13px 'Trebuchet MS',sans-serif;background:var(--placa);color:var(--crema);border:2px solid var(--crema);border-radius:6px;padding:8px;max-width:150px}
+#palanca{position:absolute;left:20px;bottom:24px;width:128px;height:128px;border-radius:50%;background:#0e5a4388;border:2px solid var(--crema)}
+#perilla{position:absolute;left:38px;top:38px;width:48px;height:48px;border-radius:50%;background:var(--sol)}
+#acciones{position:absolute;right:16px;bottom:24px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#acciones button{min-width:96px;padding:13px}
+#cred{position:absolute;inset:0;z-index:2;overflow:auto;padding:24px 16px;background:var(--noche);font-size:13px;line-height:1.5;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+#cred a{color:var(--sol);word-break:break-all}
+#aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--noche)}
+</style><a href="../" style="position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:max(16px,env(safe-area-inset-top,0px));z-index:50;padding:8px 14px;border-radius:25px;background:#091315d9;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">← Bogotá</a>
+<div id="juego">
+  <div id="lugar" class="p"><b id="nom">Cali</b><span id="modo">A pie</span></div>
+  <canvas id="mapa" width="224" height="224" aria-label="Minimapa"></canvas>
+  <div id="barra">
+    <select id="ir" aria-label="Ir a un lugar"><option value="">Ir a…</option></select>
+    <button id="hora">Noche</button>
+    <button id="bCred">Créditos</button>
+  </div>
+  <div id="palanca"><div id="perilla"></div></div>
+  <div id="acciones">
+    <button id="bSube" hidden>Subir</button><button id="bBaja" hidden>Bajar</button>
+    <button id="bDisparo">Disparar</button><button id="bCarro">Carro</button><button id="bVolar">Volar</button>
+  </div>
+  <div id="cred" hidden><div id="lista"></div><button id="cerrar">Volver al juego</button></div>
+  <div id="aviso">Cargando Cali…</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('aviso').textContent='No se pudo cargar el motor 3D. Revisa tu conexión y vuelve a abrir.';return}
+const T=THREE;let R;
+try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('aviso').textContent='Este navegador no permite gráficos 3D.';return}
+let A;try{A=await(await fetch('activos.json')).json()}catch(e){$('aviso').textContent='No se pudieron cargar las texturas. Vuelve a abrir la página.';return}
+const imgs={},listaImg=[...Object.entries(A.tex),...Object.entries(A.spr).flatMap(([k,us])=>us.map((u,i)=>[k+i,u]))];await Promise.all(listaImg.map(([k,u])=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{imgs[k]=i;ok()};i.onerror=no;i.src=u})));
+const SPR={puerta:[],ventana:[],letrero:[]};for(const k of Object.keys(SPR))SPR[k]=A.spr[k].map((_,i)=>imgs[k+i]);
+const muros=[...Object.keys(A.tex).filter(k=>k.startsWith('muro')),'red_brick','red_bricks_04','concrete_wall_004'].map(k=>imgs[k]);
+const textura=(k,rx=1,ry=1)=>{const t=new T.Texture(imgs[k]);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;t.needsUpdate=true;return t};
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));$('juego').prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(62,1,.5,6000);
+S.background=new T.Color(0xf6b98a);S.fog=new T.Fog(0xf6b98a,600,2800);
+const domo=new T.Mesh(new T.SphereGeometry(3400,32,12,0,Math.PI*2,0,Math.PI*.52),new T.MeshBasicMaterial({map:textura('cielo'),side:T.BackSide,fog:false}));S.add(domo);
+const hemi=new T.HemisphereLight(0xfff1dc,0x4d5a44,.75),sol=new T.DirectionalLight(0xffd9a0,.75);
+sol.position.set(-400,500,200);S.add(hemi,sol);
+
+// Ciudad real: calles, edificios, parques, río y lugares del centro de Cali (OpenStreetMap, ver créditos)
+const Z=A.ciudad,{minx,maxx,minz,maxz}=Z;
+const ancho=maxx-minx,largo=maxz-minz,cx=(minx+maxx)/2,cz=(minz+maxz)/2;
+const LUGARES=Z.lugares.map(l=>({...l,ax:l.x,az:l.z}));
+let semilla=1536;const az=()=>(semilla=(semilla*16807)%2147483647)/2147483647;
+const elige=L=>L[az()*L.length|0];
+const mat=c=>new T.MeshLambertMaterial({color:c});
+const M={};const m=c=>M[c]||(M[c]=mat(c));
+const solidos=[]; // {x0,x1,z0,z1,P}: caja y contorno de cada edificio
+function pieza(g,c,x,y,z,padre=S){const o=new T.Mesh(g,m(c));o.position.set(x,y,z);padre.add(o);return o}
+const caja=(w,h,d,c,x,y,z,p)=>pieza(new T.BoxGeometry(w,h,d),c,x,y+h/2,z,p);
+const bola=(r,c,x,y,z,p)=>pieza(new T.SphereGeometry(r,12,9),c,x,y,z,p);
+
+// Terreno
+{const g=new T.PlaneGeometry(ancho,largo);g.rotateX(-Math.PI/2);g.translate(cx,0,cz);
+ S.add(new T.Mesh(g,new T.MeshLambertMaterial({color:0xcfd9a6,map:textura('cesped',ancho/60,largo/60)})))}
+
+// Cintas (calles, río, peatonal) fusionadas en una sola malla por tipo
+function cintas(lista,y){const v=[],uv=[],idx=[];
+ for(const{p,ancho:w}of lista){const n=p.length/2,base=v.length/3;
+  for(let i=0;i<n;i++){const x=p[2*i],z=p[2*i+1],a=Math.max(0,i-1),b=Math.min(n-1,i+1);
+   let dx=p[2*b]-p[2*a],dz=p[2*b+1]-p[2*a+1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+   for(const s of[-1,1]){const px=x-dz*s*w/2,pz=z+dx*s*w/2;v.push(px,y,pz);uv.push(px/9,pz/9)}}
+  for(let i=1;i<n;i++){const k=base+i*2;idx.push(k-2,k-1,k,k-1,k+1,k)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+const vias=Z.vias.map(([c,w,p])=>({c,ancho:w,p}));
+S.add(new T.Mesh(cintas(vias.filter(v=>v.c!=='peatonal'),.25),new T.MeshLambertMaterial({color:0xb4b4b6,map:textura('asphalt_02'),side:T.DoubleSide})));
+const peatonal=vias.filter(v=>v.c==='peatonal');
+if(peatonal.length)S.add(new T.Mesh(cintas(peatonal,.3),new T.MeshLambertMaterial({color:0xd8c9a8,map:textura('concrete_pavement_02',ancho/200,largo/200),side:T.DoubleSide})));
+S.add(new T.Mesh(cintas(Z.rio.map(p=>({p,ancho:16})),.4),new T.MeshLambertMaterial({color:0x5b8f96,side:T.DoubleSide})));
+
+// Zonas verdes (parques, canchas)
+function poligonos(lista,y,mt){const v=[],idx=[];
+ for(const p of lista){const n=p.length/2,cont=[];for(let i=0;i<n;i++)cont.push(new T.Vector2(p[2*i],p[2*i+1]));
+  const base=v.length/3;for(let i=0;i<n;i++)v.push(p[2*i],y,p[2*i+1]);
+  for(const t of T.ShapeUtils.triangulateShape(cont,[]))idx.push(base+t[0],base+t[1],base+t[2])}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
+ return new T.Mesh(g,mt)}
+S.add(poligonos(Z.verdes,.3,new T.MeshLambertMaterial({color:0x86a858,side:T.DoubleSide})));
+
+// Fachadas: muro real con puertas, ventanas y letreros de las hojas de Cali
+const claro=c=>{const m=v=>(v+(255-v)*.45)|0;return m(c>>16&255)<<16|m(c>>8&255)<<8|m(c&255)};
+const claroRGB=c=>{const m=v=>(v+(255-v)*.45)/255;return[m(c>>16&255),m(c>>8&255),m(c&255)]};
+function fachada(){const c=document.createElement('canvas'),l=document.createElement('canvas');c.width=c.height=l.width=l.height=256;const g=c.getContext('2d'),n=l.getContext('2d');
+ const encaja=(im,x,y,bw,bh)=>{const s=Math.min(bw/im.naturalWidth,bh/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;g.drawImage(im,x+(bw-w)/2,y+(bh-h)/2,w,h)};
+ g.drawImage(elige(muros),0,0,256,256);n.fillStyle='#000';n.fillRect(0,0,256,256);
+ const huecos=[[20,30],[140,30],[20,150],[140,150]],puerta=az()<.5?2:3;
+ huecos.forEach(([x,y],k)=>{
+  if(k===puerta){encaja(elige(SPR.puerta),x+8,y,76,106);return}
+  encaja(elige(SPR.ventana),x,y,92,70);
+  if(az()<.66){n.fillStyle='#ffc46b';n.fillRect(x,y,80,58)}
+ });
+ if(az()<.25)encaja(elige(SPR.letrero),14,4,228,22);
+ const t=new T.CanvasTexture(c),e=new T.CanvasTexture(l);for(const k of[t,e]){k.wrapS=k.wrapT=T.RepeatWrapping;k.repeat.set(3,4);k.anisotropy=4}
+ const f=new T.MeshLambertMaterial({map:t,emissive:0x000000,emissiveMap:e});f.vertexColors=true;f.side=T.DoubleSide;return f}
+const liso=new T.MeshLambertMaterial({color:0xffffff,map:textura('concrete_pavement_02',2,2),vertexColors:true,side:T.DoubleSide});
+const fachadas=Array.from({length:10},()=>fachada());
+const PAL=[0xf2e3c6,0xd98256,0xe6b450,0xb9574a,0x8fb3a4,0xefe9df,0xc9a58b,0x7f97ad],TECHO=0xd9d2c4;
+
+// Edificios: paredes con altura real y techo plano; cada uno usa uno de los 10 muros
+const grupos=fachadas.map(()=>({pos:[],nor:[],uv:[],col:[],iw:[],ir:[]}));
+for(const[h,p]of Z.edif){
+ const n=p.length/2;if(n<3)continue;
+ const gr=elige(grupos),col=claroRGB(elige(PAL)),P=[];
+ for(let i=0;i<n;i++)P.push([p[2*i],p[2*i+1]]);
+ let s=0;
+ for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;
+  const nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L,base=gr.pos.length/3;
+  const vs=[[a[0],0,a[1],s/22,0],[b[0],0,b[1],(s+L)/22,0],[b[0],h,b[1],(s+L)/22,h/14],[a[0],h,a[1],s/22,h/14]];
+  for(const[x,y,z,u,v]of vs){gr.pos.push(x,y,z);gr.nor.push(nx,0,nz);gr.uv.push(u,v);gr.col.push(...col)}
+  gr.iw.push(base,base+1,base+2,base,base+2,base+3);s+=L}
+ const tri=T.ShapeUtils.triangulateShape(P.map(([x,z])=>new T.Vector2(x,z)),[]),base=gr.pos.length/3,tc=claroRGB(TECHO);
+ for(const[x,z]of P){gr.pos.push(x,h,z);gr.nor.push(0,1,0);gr.uv.push(x/22,z/22);gr.col.push(...tc)}
+ for(const t of tri)gr.ir.push(base+t[0],base+t[1],base+t[2]);
+ const xs=P.map(q=>q[0]),zs=P.map(q=>q[1]);
+ solidos.push({x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),P});
+}
+fachadas.forEach((f,k)=>{const gr=grupos[k];if(!gr.pos.length)return;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(gr.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(gr.nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(gr.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(gr.col,3));
+ g.setIndex(gr.iw.concat(gr.ir));g.addGroup(0,gr.iw.length,0);g.addGroup(gr.iw.length,gr.ir.length,1);
+ S.add(new T.Mesh(g,[f,liso]))});
+
+// ---------- Vehículos y personas ----------
+const mallas={};
+for(const[k,d]of Object.entries(A.autos)){const bin=Uint8Array.from(atob(d.datos),c=>c.charCodeAt(0)).buffer;mallas[k]={};
+ for(const[parte,[desde,nv,ni]]of Object.entries(d.partes)){const dv=new DataView(bin,desde,nv*16),p=new Float32Array(nv*3),n=new Float32Array(nv*3),c=new Float32Array(nv*3);
+  for(let i=0;i<nv;i++){const o=i*16;for(let j=0;j<3;j++){p[i*3+j]=dv.getInt16(o+j*2,true)/d.escala;n[i*3+j]=dv.getInt8(o+6+j)/127;c[i*3+j]=dv.getUint8(o+10+j)/255}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setAttribute('color',new T.BufferAttribute(c,3));
+  g.setIndex(new T.BufferAttribute(new Uint16Array(bin,desde+nv*16,ni),1));mallas[k][parte]=g}}
+const PINT={},base=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:30}),vidrio=new T.MeshPhongMaterial({color:0x6f92a6,specular:0xffffff,shininess:90,side:T.DoubleSide}),luz=new T.MeshPhongMaterial({vertexColors:true,emissive:0x222222,side:T.DoubleSide});
+function vehiculo(k,color){const g=new T.Group();for(const[parte,geo]of Object.entries(mallas[k])){
+  const mt=parte==='chapa'?(PINT[color]||(PINT[color]=new T.MeshPhongMaterial({color,vertexColors:true,shininess:70,specular:0x777777,side:T.DoubleSide}))):parte==='luna'?vidrio:parte==='faro'?luz:base;g.add(new T.Mesh(geo,mt))}S.add(g);return g}
+
+// Rutas: polilíneas de calles con longitud acumulada para recorrerlas a metros
+function ruta(p){const n=p.length/2,acum=[0];for(let i=1;i<n;i++)acum.push(acum[i-1]+Math.hypot(p[2*i]-p[2*i-2],p[2*i+1]-p[2*i-1]));return{p,acum,total:acum[n-1]||1}}
+function enRuta(r,s,off){const tot=r.total;s=((s%tot)+tot)%tot;const n=r.acum.length;let i=0;while(i<n-2&&r.acum[i+1]<s)i++;
+ const x0=r.p[2*i],z0=r.p[2*i+1],x1=r.p[2*i+2],z1=r.p[2*i+3],L=Math.hypot(x1-x0,z1-z0)||1,t=(s-r.acum[i])/L,dx=(x1-x0)/L,dz=(z1-z0)/L;
+ return{x:x0+(x1-x0)*t-dz*off,z:z0+(z1-z0)*t+dx*off,dx,dz}}
+const RUTAS_AUTO=vias.filter(v=>['primaria','secundaria','terciaria','residencial'].includes(v.c)&&v.p.length>=4).map(v=>ruta(v.p));
+const RUTAS_BUS=vias.filter(v=>['primaria','secundaria'].includes(v.c)&&v.p.length>=4).map(v=>ruta(v.p));
+const movil=[];
+for(let i=0;i<46;i++){const bus=i<9,r=elige(bus?RUTAS_BUS:RUTAS_AUTO),v=(bus?9:8+az()*8)*(az()<.5?1:-1);
+ const mod=['dolphin','corsa','cx5','grandi10','ecosport','corollacross','duster1','frontier','fortuner'][az()*9|0];
+ movil.push({o:bus?vehiculo('dual',0x1565b0):vehiculo(mod,mod==='corsa'?0xf2c200:[0xc0392b,0xeeeeee,0x333840,0x2e8b57,0x2f5fa8][az()*5|0]),r,s:az()*r.total,v})}
+function persona(camisa){const g=new T.Group();caja(.5,.9,.4,0x2d3a55,-.3,0,0,g);caja(.5,.9,.4,0x2d3a55,.3,0,0,g);caja(1.2,1.1,.6,camisa,0,.9,0,g);bola(.45,0xc48a62,0,2.45,0,g);S.add(g);return g}
+const gente=[];for(let i=0;i<60;i++){const r=elige(RUTAS_AUTO);gente.push({o:persona(elige(PAL)),r,s:az()*r.total,v:(1+az())*(az()<.5?1:-1),off:az()<.5?-6:6})}
+
+// Protagonista: estilizado con la ropa de la foto de referencia (camiseta negra, pantalón cargo con bolsillos, cinturón con portacargadores, botas, gafas). Sin parecido facial.
+function protagonista(){const g=new T.Group(),negro=0x1d1e21,pantalon=0x2a2b2e,piel=0xc48a62,bolsa=0x23252a,botas=0x0f0f10;
+ for(const s of[-1,1]){caja(.3,.36,.42,botas,s*.2,0,.04,g);caja(.44,.7,.42,pantalon,s*.2,.36,0,g);caja(.46,.12,.44,0x3a3b3f,s*.2,.98,0,g)}
+ caja(.5,.2,.5,pantalon,0,1.0,0,g);caja(1.3,.62,.62,negro,0,1.18,0,g);caja(1.34,.1,.66,0x111111,0,1.1,0,g);
+ for(const s of[-1,1]){caja(.4,.46,.36,negro,s*.88,1.45,0,g);caja(.34,.66,.3,piel,s*.9,.9,0,g);caja(.36,.18,.32,0x2c2e33,s*.9,.9,0,g);caja(.34,.5,.22,bolsa,s*.86,.38,0,g);caja(.26,.44,.06,pantalon,s*.36,.46,.2,g)}
+ caja(1.36,.12,.66,0x111111,0,1.04,0,g);caja(.14,.14,.08,0x9aa0a6,0,1.04,.34,g);
+ caja(.36,.5,.32,bolsa,-.52,1.0,-.12,g);caja(.36,.5,.32,bolsa,.52,1.0,-.12,g);
+ bola(.42,piel,0,2.1,0,g);caja(.86,.22,.86,0x0f0f10,0,2.36,-.02,g);caja(.7,.14,.05,0x111111,0,2.16,.4,g);caja(.2,.04,.02,0x3b6ea5,0,2.16,.44,g);
+ S.add(g);return g}
+const yo=protagonista(),miCarro=vehiculo('dolphin',0xd7261e);miCarro.visible=false;
+const dron=new T.Group();caja(1.6,.5,1.6,0xffc53d,0,0,0,dron);for(const a of[-1,1])for(const b of[-1,1]){const c=new T.Mesh(new T.CylinderGeometry(.8,.8,.1,8),m(0x222222));c.position.set(a*1.3,.4,b*1.3);dron.add(c)}S.add(dron);dron.visible=false;
+const J={x:0,z:0,y:0,a:0,v:0,modo:'pie'}; // a=0 mira al norte (-z)
+
+// ---------- Controles ----------
+const teclas={};let jx=0,jy=0,dedo=null,arrastre=null,giro=0,sube=0,baja=0;
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;teclas[e.code]=1;if(e.code==='KeyE')cambiar('carro');if(e.code==='KeyF')cambiar('vuelo');if(e.code==='KeyX')disparar();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>teclas[e.code]=0);addEventListener('blur',()=>{for(const k in teclas)teclas[k]=0});
+const pal=$('palanca'),per=$('perilla');
+function mueve(e){const r=pal.getBoundingClientRect();let x=(e.clientX-r.x-r.width/2)/45,y=(e.clientY-r.y-r.height/2)/45;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}jx=x;jy=y;per.style.transform=`translate(${x*40}px,${y*40}px)`}
+function suelta(){dedo=null;jx=jy=0;per.style.transform=''}
+pal.onpointerdown=e=>{dedo=e.pointerId;pal.setPointerCapture(dedo);mueve(e)};pal.onpointermove=e=>{if(e.pointerId===dedo)mueve(e)};pal.onpointerup=pal.onpointercancel=suelta;
+const lienzo=R.domElement;
+lienzo.onpointerdown=e=>{arrastre={id:e.pointerId,x:e.clientX};lienzo.setPointerCapture(e.pointerId)};
+lienzo.onpointermove=e=>{if(arrastre&&e.pointerId===arrastre.id){giro+=(e.clientX-arrastre.x)*.006;arrastre.x=e.clientX}};
+lienzo.onpointerup=lienzo.onpointercancel=()=>arrastre=null;
+for(const[id,set]of[['bSube',v=>sube=v],['bBaja',v=>baja=v]]){const b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);set(1)};b.onpointerup=b.onpointercancel=()=>set(0)}
+
+// Colisión: contorno de cada edificio (punto dentro del polígono, con margen r)
+const dentro=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
+const choca=(x,z,r)=>solidos.some(s=>x>s.x0-r&&x<s.x1+r&&z>s.z0-r&&z<s.z1+r&&(dentro(s.P,x,z)||dentro(s.P,x+r,z)||dentro(s.P,x-r,z)||dentro(s.P,x,z+r)||dentro(s.P,x,z-r)));
+function libre(x,z){for(let r=0;r<200;r+=4)for(let a=0;a<6.3;a+=.5){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!choca(px,pz,2))return[px,pz]}return[x,z]}
+[J.x,J.z]=libre(...Z.inicio);
+function cambiar(m2){J.modo=J.modo===m2?'pie':m2;J.v=0;sube=baja=0;
+ if(J.modo!=='vuelo'){[J.x,J.z]=libre(J.x,J.z);J.y=0}else J.y=J.y+45;pinta()}
+function pinta(){const v=J.modo==='vuelo';$('bSube').hidden=$('bBaja').hidden=!v;$('bDisparo').hidden=J.modo!=='pie';
+ $('bCarro').textContent=J.modo==='carro'?'Caminar':'Carro';$('bVolar').textContent=v?'Aterrizar':'Volar';
+ $('modo').textContent={pie:'A pie',carro:'En carro',vuelo:'Volando'}[J.modo]}
+$('bCarro').onclick=()=>cambiar('carro');$('bVolar').onclick=()=>cambiar('vuelo');
+// ---------- Disparo a pie: trazo, destello e impacto contra muros. No hiere personas.
+const GT=new T.BoxGeometry(.05,.05,1),GE=new T.SphereGeometry(.28,8,6),MT=new T.MeshBasicMaterial({color:0xffe38a}),MP=new T.MeshBasicMaterial({color:0xfff7c2}),MI=new T.MeshBasicMaterial({color:0x8d8a84});
+const tiros=[];let enfriar=0;
+function disparar(){
+ if(J.modo!=='pie'||enfriar>0)return;enfriar=.25;
+ const dx=Math.sin(J.a),dz=-Math.cos(J.a),ox=J.x+dx*.9,oz=J.z+dz*.9,oy=J.y+1.45;
+ let L=0;while(L<260){const x=ox+dx*L,z=oz+dz*L;if(choca(x,z,.05)||x<minx||x>maxx||z<minz||z>maxz)break;L+=1}
+ const hit=L<260;
+ const tr=new T.Mesh(GT,MT);tr.position.set(ox+dx*L/2,oy,oz+dz*L/2);tr.rotation.y=Math.atan2(dx,dz);tr.scale.z=Math.max(.1,L);S.add(tr);tiros.push({m:tr,v:.12});
+ const fl=new T.Mesh(GE,MP);fl.position.set(ox,oy,oz);S.add(fl);tiros.push({m:fl,v:.07});
+ if(hit){const im=new T.Mesh(GE,MI);im.scale.setScalar(.8);im.position.set(ox+dx*L,oy,oz+dz*L);S.add(im);tiros.push({m:im,v:.35})}
+}
+$('bDisparo').onclick=()=>disparar();
+LUGARES.forEach((l,i)=>$('ir').add(new Option(l.n,i)));
+$('ir').onchange=e=>{const l=LUGARES[e.target.value];if(!l)return;[J.x,J.z]=libre(l.ax,l.az);J.y=(J.modo==='vuelo'?45:0);J.a=Math.atan2(l.x-J.x,-(l.z-J.z));J.v=0;giro=0;camLista=false;e.target.value='';e.target.blur()};
+let noche=false;$('hora').onclick=()=>{noche=!noche;const c=noche?0x101a33:0xf6b98a;S.background.setHex(c);S.fog.color.setHex(c);
+ hemi.intensity=noche?.38:.75;sol.intensity=noche?.18:.75;sol.color.setHex(noche?0x9fb6ff:0xffd9a0);
+ fachadas.forEach(f=>f.emissive.setHex(noche?0xbbbbbb:0));domo.material.color.setHex(noche?0x1c2a4a:0xffffff);$('hora').textContent=noche?'Atardecer':'Noche'};
+
+$('lista').innerHTML='<p>Calles, edificios, parques, río y nombres de lugares: <b>© OpenStreetMap contributors</b>, licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>, recortados al centro de Cali.</p><p>Texturas, cielo y vehículos tomados de <b>Bogotown</b> (© 2026 Julián Núñez y colaboradores, código MIT). Texturas y cielo: Poly Haven y ambientCG, CC0. Se redujeron, recortaron y recolorearon.</p><p>Vehículos, CC BY 4.0 (creativecommons.org/licenses/by/4.0), adaptados:</p><ul>'+Object.values(A.autos).map(d=>`<li>${d.nombre}, de ${d.autor} (<a href="${d.fuente}" target="_blank" rel="noopener">fuente</a>)</li>`).join('')+'</ul>';
+$('bCred').onclick=()=>$('cred').hidden=false;$('cerrar').onclick=()=>$('cred').hidden=true;
+
+// ---------- Minimapa: base precalculada de la ciudad, centrada en el jugador
+const mc=$('mapa').getContext('2d'),SC=.2,base2=document.createElement('canvas');base2.width=Math.ceil(ancho*SC);base2.height=Math.ceil(largo*SC);
+const bc=base2.getContext('2d');bc.fillStyle='#8d9678';bc.fillRect(0,0,base2.width,base2.height);
+const tr2=(p,cerrar)=>{bc.beginPath();for(let i=0;i<p.length;i+=2){const px=(p[i]-minx)*SC,pz=(p[i+1]-minz)*SC;i?bc.lineTo(px,pz):bc.moveTo(px,pz)}if(cerrar)bc.closePath()};
+bc.fillStyle='#d9d4c4';for(const[h,p]of Z.edif){tr2(p,true);bc.fill()}
+bc.fillStyle='#86a858';for(const p of Z.verdes){tr2(p,true);bc.fill()}
+bc.strokeStyle='#6a6e70';for(const v of vias){bc.lineWidth=Math.max(1,v.ancho*SC*.9);tr2(v.p,false);bc.stroke()}
+bc.strokeStyle='#4f9ab0';bc.lineWidth=4;for(const p of Z.rio){tr2(p,false);bc.stroke()}
+function mapa(){mc.fillStyle='#8d9678';mc.fillRect(0,0,224,224);
+ const sx=(J.x-minx)*SC-112,sy=(J.z-minz)*SC-112;mc.drawImage(base2,sx,sy,224,224,0,0,224,224);
+ mc.fillStyle='#fff6e0';for(const l of LUGARES){const px=(l.x-minx)*SC-sx,pz=(l.z-minz)*SC-sy;mc.beginPath();mc.arc(px,pz,4,0,7);mc.fill()}
+ mc.save();mc.translate(112,112);mc.rotate(J.a);mc.fillStyle='#d7261e';mc.beginPath();mc.moveTo(0,-13);mc.lineTo(8,9);mc.lineTo(-8,9);mc.fill();mc.restore();
+ mc.fillStyle='#fff';mc.font='bold 22px sans-serif';mc.fillText('N',104,22)}
+
+// ---------- Bucle ----------
+let antes=performance.now(),cuadro=0,camLista=false;const cam=new T.Vector3(),mira=new T.Vector3();
+function ajusta(){const w=$('juego').clientWidth,h=$('juego').clientHeight;R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
+addEventListener('resize',ajusta);ajusta();
+function paso(ahora){const dt=Math.min(.05,(ahora-antes)/1000);antes=ahora;
+ const K=(a,b)=>teclas[a]||teclas[b]?1:0;
+ let ad=-jy+K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),la=jx+K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');
+ ad=Math.max(-1,Math.min(1,ad));la=Math.max(-1,Math.min(1,la));J.a+=giro;giro=0;
+ if(J.modo==='carro'){J.v+=(ad*34-J.v)*Math.min(1,dt*(ad?1.1:2));J.a+=la*dt*1.9*Math.max(-1,Math.min(1,J.v/9))}
+ else{J.v=ad*(J.modo==='vuelo'?70:teclas.ShiftLeft?20:11);J.a+=la*dt*2.2}
+ const nx=J.x+Math.sin(J.a)*J.v*dt,nz=J.z-Math.cos(J.a)*J.v*dt;
+ if(J.modo==='vuelo'){J.x=Math.max(minx,Math.min(maxx,nx));J.z=Math.max(minz,Math.min(maxz,nz));
+  J.y+=((sube||teclas.Space?1:0)-(baja||teclas.ShiftLeft?1:0))*40*dt;J.y=Math.max(choca(J.x,J.z,2)?110:6,Math.min(500,J.y))}
+ else{const r=J.modo==='carro'?1.8:.6,ok=(x,z)=>x>minx&&x<maxx&&z>minz&&z<maxz&&!choca(x,z,r);
+  if(ok(nx,nz)){J.x=nx;J.z=nz}else if(ok(nx,J.z))J.x=nx;else if(ok(J.x,nz))J.z=nz;else J.v=0;
+  J.y=0}
+ yo.visible=J.modo==='pie';miCarro.visible=J.modo==='carro';dron.visible=J.modo==='vuelo';
+ const o=J.modo==='pie'?yo:J.modo==='carro'?miCarro:dron;o.position.set(J.x,J.y+(J.modo==='vuelo'?0:.3),J.z);o.rotation.y=-J.a+(J.modo==='carro'?0:Math.PI);
+ for(const c of movil){c.s+=c.v*dt;const sg=c.v>0?1:-1,p=enRuta(c.r,c.s,c.v>0?2.6:-2.6);c.o.position.set(p.x,.25,p.z);c.o.rotation.y=Math.atan2(-p.dx*sg,-p.dz*sg)}
+ for(const g of gente){g.s+=g.v*dt;const sg=g.v>0?1:-1,p=enRuta(g.r,g.s,g.off);g.o.position.set(p.x,Math.abs(Math.sin(ahora/130+g.s))*.12,p.z);g.o.rotation.y=Math.atan2(-p.dx*sg,-p.dz*sg)}
+ const d=J.modo==='pie'?12:J.modo==='carro'?18:34,h=J.modo==='pie'?7:J.modo==='carro'?8:16;
+ cam.set(J.x-Math.sin(J.a)*d,0,J.z+Math.cos(J.a)*d);cam.y=Math.max(J.y+h,3);
+ if(camLista)C.position.lerp(cam,Math.min(1,dt*6));else{C.position.copy(cam);camLista=true}
+ mira.set(J.x+Math.sin(J.a)*6,J.y+3,J.z-Math.cos(J.a)*6);C.lookAt(mira);
+ if(cuadro++%8===0){mapa();let cerca=null,md=150;for(const l of LUGARES){const k=Math.hypot(l.x-J.x,l.z-J.z);if(k<md){md=k;cerca=l}}
+  $('nom').textContent=cerca?cerca.n:'Cali';$('modo').textContent=cerca?cerca.d:{pie:'A pie',carro:'En carro',vuelo:'Volando'}[J.modo]}
+ enfriar=Math.max(0,enfriar-dt);
+ for(let i=tiros.length-1;i>=0;i--){const t=tiros[i];t.v-=dt;if(t.v<=0){S.remove(t.m);tiros.splice(i,1)}}
+ domo.position.set(C.position.x,-40,C.position.z);R.render(S,C);requestAnimationFrame(paso)}
+pinta();$('aviso').hidden=true;requestAnimationFrame(paso);
+window.vivirEnCali={J,cambiar};
+})();
+</script>

@@ -18,6 +18,7 @@ The [MIT](LICENSE) license covers our own code. Everything on this page keeps th
 | [Terrain Tiles by Mapzen](https://registry.opendata.aws/terrain-tiles/) (SRTM, NASA and USGS) | Terrain outside the city | [Attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 
 The data was reprojected, cropped and simplified. Data derived from OpenStreetMap, in `dist/` and in `source/`, is shared under ODbL 1.0.
+- **Cali map (centro):** streets, buildings, parks and river from [OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Used in `dist/cali/`.
 
 ## Models, textures and sound
 
