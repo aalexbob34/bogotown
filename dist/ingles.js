@@ -1,8 +1,14 @@
 // Interfaz en inglés: {texto en español: traducción}. La clave es el texto exacto que se pasa a tr().
 // Nombres de vías, lugares y personas se quedan en español. source/prueba_idioma.mjs revisa que no falte ninguna.
 export default {
+ // Nombre del juego (se queda igual en inglés)
+ "Mi vida en Colombia":"Mi vida en Colombia",
+ // Selector de mapa (portada)
+ "Elegir mapa":"Choose map",
+ "Bogotá":"Bogotá",
+ "Cali":"Cali",
  // Página y menú de pausa
- "Bogotown · Recorrido 3D por Bogotá":"Bogotown · A 3D tour of Bogotá",
+ "Mi vida en Colombia · Recorrido 3D por Bogotá":"Mi vida en Colombia · A 3D tour of Bogotá",
  "Ocultar controles":"Hide controls",
  "Vista limpia":"Clean view",
  "Activar sonido":"Turn sound on",
@@ -92,7 +98,7 @@ export default {
  "Desliza sobre la calle para mirar. Lleva la palanca hasta el borde para trotar. Toca el personaje para cambiar de vista, o el velocímetro al conducir. Mantén Freno para ir en reversa.":"Swipe the street to look around. Push the stick to the edge to run. Tap your character to change the view, or the speedometer while driving. Hold Brake to reverse.",
  "Suavizado temporal · T":"Temporal smoothing · T",
  "Ver rendimiento · I":"Show performance · I",
- "Cargando Bogotown…":"Loading Bogotown…",
+ "Cargando Mi vida en Colombia…":"Loading Mi vida en Colombia…",
  "Idioma":"Language",
  "Este navegador no tiene WebGL 2 activo. Para jugar abre el enlace en Safari o Chrome con aceleración gráfica.":"WebGL 2 is not enabled in this browser. To play, open the link in Safari or Chrome with graphics acceleration on.",
  "Ver la escena en grande":"See the scene full size",
