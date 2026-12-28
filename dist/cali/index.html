@@ -1,15 +1,18 @@
-<meta charset="utf-8"><title>Mi vida en Colombia · Cali</title>
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mi vida en Colombia · Cali</title>
 <meta name="claude:search" content="Mi vida en Colombia (Cali) is a 3D game of the centre of Cali, Colombia, played in the browser. Walk, drive or fly past the Cathedral, Plaza de Caycedo, the Museo del Oro, San Francisco church, the Cali Teatro and the Río Cali. In Spanish, with touch and keyboard controls.">
 <style>
 /* Juego a pantalla completa; un solo aspecto: atardecer caleño con placas tipo nomenclatura */
 :root{--placa:#0e5a43;--crema:#fff6e0;--sol:#ffc53d;--noche:#14211d;color-scheme:dark}
-html,body{height:100%;overflow:hidden;background:var(--noche);color:var(--crema);font-family:'Trebuchet MS',system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--noche);color:var(--crema);font-family:'Trebuchet MS',system-ui,sans-serif}
 #juego{position:relative;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
+[hidden]{display:none!important}
 .p{position:absolute;background:var(--placa);border:2px solid var(--crema);border-radius:6px;color:var(--crema)}
 button{font:700 14px 'Trebuchet MS',system-ui,sans-serif;background:var(--placa);color:var(--crema);border:2px solid var(--crema);border-radius:6px;padding:10px 14px;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:3px solid var(--sol)}
-#lugar{left:12px;top:12px;padding:6px 12px;max-width:62%}
+#lugar{left:12px;top:64px;padding:6px 12px;max-width:62%}
 #lugar b{display:block;font-size:15px}#lugar span{font-size:12px;opacity:.85}
 #mapa{position:absolute;right:12px;top:12px;width:112px;height:112px;border:2px solid var(--crema);border-radius:6px}
 #barra{position:absolute;left:12px;right:12px;top:136px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
