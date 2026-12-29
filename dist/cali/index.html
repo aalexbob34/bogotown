@@ -108,44 +108,153 @@ S.add(poligonos(Z.verdes,.3,new T.MeshLambertMaterial({color:0x86a858,side:T.Dou
 // Fachadas: muro real con puertas, ventanas y letreros de las hojas de Cali
 const claro=c=>{const m=v=>(v+(255-v)*.45)|0;return m(c>>16&255)<<16|m(c>>8&255)<<8|m(c&255)};
 const claroRGB=c=>{const m=v=>(v+(255-v)*.45)/255;return[m(c>>16&255),m(c>>8&255),m(c&255)]};
-function fachada(){const c=document.createElement('canvas'),l=document.createElement('canvas');c.width=c.height=l.width=l.height=256;const g=c.getContext('2d'),n=l.getContext('2d');
- const encaja=(im,x,y,bw,bh)=>{const s=Math.min(bw/im.naturalWidth,bh/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;g.drawImage(im,x+(bw-w)/2,y+(bh-h)/2,w,h)};
- g.drawImage(elige(muros),0,0,256,256);n.fillStyle='#000';n.fillRect(0,0,256,256);
- const huecos=[[20,30],[140,30],[20,150],[140,150]],puerta=az()<.5?2:3;
- huecos.forEach(([x,y],k)=>{
-  if(k===puerta){encaja(elige(SPR.puerta),x+8,y,76,106);return}
-  encaja(elige(SPR.ventana),x,y,92,70);
-  if(az()<.66){n.fillStyle='#ffc46b';n.fillRect(x,y,80,58)}
- });
- if(az()<.25)encaja(elige(SPR.letrero),14,4,228,22);
- const t=new T.CanvasTexture(c),e=new T.CanvasTexture(l);for(const k of[t,e]){k.wrapS=k.wrapT=T.RepeatWrapping;k.repeat.set(3,4);k.anisotropy=4}
+function lienzoTex(pinta){const c=document.createElement('canvas'),l=document.createElement('canvas');c.width=c.height=l.width=l.height=256;const g=c.getContext('2d'),n=l.getContext('2d');n.fillStyle='#000';n.fillRect(0,0,256,256);pinta(g,n);
+ const t=new T.CanvasTexture(c),e=new T.CanvasTexture(l);for(const k of[t,e]){k.wrapS=k.wrapT=T.RepeatWrapping;k.anisotropy=4}
  const f=new T.MeshLambertMaterial({map:t,emissive:0x000000,emissiveMap:e});f.vertexColors=true;f.side=T.DoubleSide;return f}
+const caj=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+// Cada textura son dos pisos y dos ventanas
+function fachada(k){return lienzoTex((g,n)=>{
+ const tipo=k%3,muro=tipo===1?elige(['#d8d5cc','#b9c4c6','#cfc6b4']):'#f4f0e6';
+ if(tipo===2)g.drawImage(imgs[k%2?'red_brick':'red_bricks_04'],0,0,256,256);else caj(g,muro,0,0,256,256);
+ for(let i=0;i<700;i++)caj(g,az()<.5?'#00000010':'#ffffff18',az()*256,az()*256,2+az()*5,2);
+ const marco=elige(['#ffffff','#5b3a26','#1f4d3a','#274b73','#7a2e24']),balcon=az()<.5;
+ for(const y of[0,128]){
+  if(tipo===1){caj(g,'#3f5866',0,y+28,256,72);for(let x=0;x<256;x+=43){caj(g,'#d9dde0',x,y+28,4,72);if(az()<.4)caj(n,'#ffd58a',x+4,y+30,39,68)}caj(g,'#ffffff30',0,y+30,256,18)}
+  else for(const x of[30,158]){
+   caj(g,marco,x-6,y+22,80,90);caj(g,'#2e4553',x,y+28,68,78);caj(g,'#ffffff28',x,y+28,68,26);caj(g,marco,x+31,y+28,6,78);
+   if(az()<.55)caj(n,'#ffc46b',x+2,y+30,28,74);
+   if(balcon){caj(g,'#2b2b2b',x-12,y+84,92,5);for(let i=0;i<=92;i+=11)caj(g,'#2b2b2b',x-12+i,y+86,3,28);caj(g,'#8d8578',x-14,y+113,96,7)}
+   else caj(g,'#cfc8ba',x-10,y+112,88,7)}
+  caj(g,'#00000030',0,y+122,256,6)}
+})}
+const NOMBRES=['PANADERÍA','CHOLADOS','DROGUERÍA','LULADA','SASTRERÍA','PAPELERÍA','EMPANADAS','CAFÉ','FERRETERÍA','SALSA Y SON','PANDEBONO','MISCELÁNEA'];
+function local(k){return lienzoTex((g,n)=>{caj(g,'#e9e2d2',0,0,256,256);
+ for(let i=0;i<2;i++){const x=i*128,c=elige(['#b3261e','#1d5f8a','#1f6b45','#c77414','#6a2c70','#222222']);
+  caj(g,c,x+6,14,116,54);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';const t=NOMBRES[(k*2+i)%NOMBRES.length];let tam=26;do{g.font='bold '+tam--+'px sans-serif'}while(g.measureText(t).width>106);g.fillText(t,x+64,42);
+  for(let j=0;j<8;j++)caj(g,j%2?c:'#f7f3ea',x+6+j*14.5,72,14.5,22);
+  caj(g,'#33424a',x+12,100,104,156);caj(g,'#ffffff20',x+12,100,104,40);caj(g,'#1b1b1b',x+62,100,5,156);caj(n,'#ffd58a',x+14,104,46,110);
+  caj(g,'#8d8578',x,0,6,256)}
+})}
+const fachadas=Array.from({length:12},(_,k)=>fachada(k)),locales=Array.from({length:6},(_,k)=>local(k));
 const liso=new T.MeshLambertMaterial({color:0xffffff,map:textura('concrete_pavement_02',2,2),vertexColors:true,side:T.DoubleSide});
-const fachadas=Array.from({length:10},()=>fachada());
 const PAL=[0xf2e3c6,0xd98256,0xe6b450,0xb9574a,0x8fb3a4,0xefe9df,0xc9a58b,0x7f97ad],TECHO=0xd9d2c4;
 
-// Edificios: paredes con altura real y techo plano; cada uno usa uno de los 10 muros
-const grupos=fachadas.map(()=>({pos:[],nor:[],uv:[],col:[],iw:[],ir:[]}));
-for(const[h,p]of Z.edif){
+const enPol=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
+const pares=p=>{const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i],p[i+1]]);return P};
+const lugar=n=>Z.lugares.find(l=>l.n===n);
+const plaza=lugar('Plaza de Caycedo'),HITOS=['Catedral de San Pedro','Iglesia La Ermita','Iglesia de San Francisco de Asís','Iglesia de San Nicolas','Torre de Cali'].map(lugar).filter(Boolean);
+// Calles en una rejilla para consultar rápido distancias
+const REJ=new Map();
+for(const v of vias){const P=pares(v.p);for(let i=1;i<P.length;i++){const[a,b]=[P[i-1],P[i]],t={a,b,w:v.ancho/2};
+ for(let x=Math.floor((Math.min(a[0],b[0])-20)/40);x<=Math.floor((Math.max(a[0],b[0])+20)/40);x++)for(let z=Math.floor((Math.min(a[1],b[1])-20)/40);z<=Math.floor((Math.max(a[1],b[1])+20)/40);z++){const k=x+'_'+z;(REJ.get(k)||REJ.set(k,[]).get(k)).push(t)}}}
+function aCalle(x,z){let m=99;for(const{a,b,w}of REJ.get(Math.floor(x/40)+'_'+Math.floor(z/40))||[]){const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)-w)}return m}
+// Dirección de la cuadrícula del centro: la del tramo más largo cerca de la plaza
+let GIRO=0;{let m=0;for(const v of vias){const P=pares(v.p);for(let i=1;i<P.length;i++){const[a,b]=[P[i-1],P[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L>m&&Math.hypot(a[0]-plaza.x,a[1]-plaza.z)<200){m=L;GIRO=Math.atan2(b[1]-a[1],b[0]-a[0])}}}
+ GIRO=((GIRO%(Math.PI/2))+Math.PI/2)%(Math.PI/2);if(GIRO>Math.PI/4)GIRO-=Math.PI/2}
+
+// Edificios
+const todos=[...fachadas,...locales],grupos=todos.map(()=>({pos:[],nor:[],uv:[],col:[],iw:[],ir:[]}));
+const libreDeHito=P=>{const cx=P.reduce((t,q)=>t+q[0],0)/P.length,cz=P.reduce((t,q)=>t+q[1],0)/P.length;return !HITOS.some(l=>enPol(P,l.x,l.z)||Math.hypot(cx-l.x,cz-l.z)<28)&&Math.hypot(cx-plaza.x,cz-plaza.z)>48&&!enPol(P,plaza.x,plaza.z)};
+let giroU=1;
+function pared(gr,a,b,y0,y1,s0,L,col,alto){const nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L,base=gr.pos.length/3;
+ for(const[x,y,z,u]of[[a[0],y0,a[1],s0],[b[0],y0,b[1],s0+L],[b[0],y1,b[1],s0+L],[a[0],y1,a[1],s0]]){gr.pos.push(x,y,z);gr.nor.push(nx,0,nz);gr.uv.push(giroU*u/9,(y-y0)/alto);gr.col.push(...col)}
+ gr.iw.push(base,base+1,base+2,base,base+2,base+3)}
+const casas=[];
+{const CEL=new Map(),llaves=(x0,x1,z0,z1,f)=>{for(let i=Math.floor(x0/40);i<=Math.floor(x1/40);i++)for(let j=Math.floor(z0/40);j<=Math.floor(z1/40);j++)f(i+'_'+j)};
+ const ocupa=b=>llaves(b[0],b[1],b[2],b[3],k=>(CEL.get(k)||CEL.set(k,[]).get(k)).push(b));
+ const caben=b=>{let ok=true;llaves(b[0],b[1],b[2],b[3],k=>{for(const q of CEL.get(k)||[])if(b[0]<q[1]&&b[1]>q[0]&&b[2]<q[3]&&b[3]>q[2])ok=false});return ok};
+ for(const[,p]of Z.edif){const P=pares(p),xs=P.map(q=>q[0]),zs=P.map(q=>q[1]);ocupa([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)])}
+ const verdes=Z.verdes.map(pares),rio=Z.rio.map(pares);
+ const enRio=(x,z)=>rio.some(P=>P.some((b,i)=>{if(!i)return false;const a=P[i-1],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<19}));
+ const vale=(x,z)=>aCalle(x,z)>3&&!verdes.some(P=>enPol(P,x,z))&&!enRio(x,z)&&Math.hypot(x-plaza.x,z-plaza.z)>58&&!HITOS.some(l=>Math.hypot(x-l.x,z-l.z)<34);
+ for(const v of vias){if(v.c==='peatonal')continue;const P=pares(v.p);
+  for(let i=1;i<P.length;i++){const[a,b]=[P[i-1],P[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<9)continue;const ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;
+   for(let s=1;s<L-8;){const w=Math.min(L-s,8+az()*7),fondo=8+az()*5;
+    for(const lado of[-1,1]){const o=v.ancho/2+4.5,mx=a[0]+ux*(s+w/2),mz=a[1]+uz*(s+w/2);if(Math.hypot(mx-plaza.x,mz-plaza.z)>800)continue;
+     const q=(t,f)=>[a[0]+ux*(s+t)-uz*lado*(o+f),a[1]+uz*(s+t)+ux*lado*(o+f)],E=[q(.2,0),q(w-.2,0),q(w-.2,fondo),q(.2,fondo)];
+     const xs=E.map(e=>e[0]),zs=E.map(e=>e[1]),caj4=[Math.min(...xs)+.6,Math.max(...xs)-.6,Math.min(...zs)+.6,Math.max(...zs)-.6];
+     if(caben(caj4)&&[...E,q(w/2,fondo/2),q(w/2,0),q(w/2,fondo)].every(e=>vale(...e))){ocupa(caj4);casas.push([az()<.8?7.5+az()*4:13+az()*9,E.flat()])}}
+    s+=w}}}}
+for(const[h0,p]of Z.edif.concat(casas)){
  const n=p.length/2;if(n<3)continue;
- const gr=elige(grupos),col=claroRGB(elige(PAL)),P=[];
- for(let i=0;i<n;i++)P.push([p[2*i],p[2*i+1]]);
- let s=0;
+ const P=pares(p);if(!libreDeHito(P))continue;
+ const h=Math.max(h0,8),gi=az()*fachadas.length|0,gr=grupos[gi],bajo=grupos[fachadas.length+(az()*locales.length|0)],col=claroRGB(elige(PAL)),blanco=[1,1,1];
+ let s=0,area2=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];area2+=a[0]*b[1]-b[0]*a[1]}giroU=area2>0?-1:1;
  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)continue;
-  const nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L,base=gr.pos.length/3;
-  const vs=[[a[0],0,a[1],s/22,0],[b[0],0,b[1],(s+L)/22,0],[b[0],h,b[1],(s+L)/22,h/14],[a[0],h,a[1],s/22,h/14]];
-  for(const[x,y,z,u,v]of vs){gr.pos.push(x,y,z);gr.nor.push(nx,0,nz);gr.uv.push(u,v);gr.col.push(...col)}
-  gr.iw.push(base,base+1,base+2,base,base+2,base+3);s+=L}
- const tri=T.ShapeUtils.triangulateShape(P.map(([x,z])=>new T.Vector2(x,z)),[]),base=gr.pos.length/3,tc=claroRGB(TECHO);
+  pared(bajo,a,b,0,4.2,s,L,blanco,4.2);pared(gr,a,b,4.2,h,s,L,col,7.6);pared(gr,a,b,h,h+.7,0,L,claroRGB(0x8a8378),80);s+=L}
+ const tri=T.ShapeUtils.triangulateShape(P.map(([x,z])=>new T.Vector2(x,z)),[]),base=gr.pos.length/3,tc=claroRGB(elige([0xd9d2c4,0xa5624a,0xb8b2a6,0x8d8a84]));
  for(const[x,z]of P){gr.pos.push(x,h,z);gr.nor.push(0,1,0);gr.uv.push(x/22,z/22);gr.col.push(...tc)}
  for(const t of tri)gr.ir.push(base+t[0],base+t[1],base+t[2]);
  const xs=P.map(q=>q[0]),zs=P.map(q=>q[1]);
  solidos.push({x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),P});
 }
-fachadas.forEach((f,k)=>{const gr=grupos[k];if(!gr.pos.length)return;
+todos.forEach((f,k)=>{const gr=grupos[k];if(!gr.pos.length)return;
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(gr.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(gr.nor,3));g.setAttribute('uv',new T.Float32BufferAttribute(gr.uv,2));g.setAttribute('color',new T.Float32BufferAttribute(gr.col,3));
  g.setIndex(gr.iw.concat(gr.ir));g.addGroup(0,gr.iw.length,0);g.addGroup(gr.iw.length,gr.ir.length,1);
  S.add(new T.Mesh(g,[f,liso]))});
+
+// ---------- Monumentos ----------
+function cono(r,h,c,x,y,z,p,lados=4){const o=pieza(new T.ConeGeometry(r,h,lados),c,x,y+h/2,z,p);if(lados===4)o.rotation.y=Math.PI/4;return o}
+const cil=(r0,r1,h,c,x,y,z,p,l=12)=>pieza(new T.CylinderGeometry(r0,r1,h,l),c,x,y+h/2,z,p);
+function solidoRect(x,z,w,d,a){const c=Math.cos(a),n=Math.sin(a),P=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+u*c-v*n,z+u*n+v*c]);
+ const xs=P.map(q=>q[0]),zs=P.map(q=>q[1]);solidos.push({x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),P})}
+// El frente mira hacia la plaza
+function sitio(l,w,d){const g=new T.Group();g.position.set(l.x,0,l.z);let a=-GIRO,m=-2;for(let k=0;k<4;k++){const r=-GIRO+k*Math.PI/2,v=Math.sin(r)*(plaza.x-l.x)+Math.cos(r)*(plaza.z-l.z);if(v>m){m=v;a=r}}g.rotation.y=a;S.add(g);solidoRect(l.x,l.z,w,d,-a);return g}
+function puertaArco(g,x,z,w,h,c){caja(w,h,.4,c,x,0,z,g);const o=cil(w/2,w/2,.4,c,x,h-.2,z,g,16);o.rotation.x=Math.PI/2;o.position.y=h}
+function iglesia(l,{muro,detalle,techo,torres,aguja,cupula}){const g=sitio(l,24,34);
+ caja(18,14,30,muro,0,0,-1,g);const t=cono(13,6,techo,0,14,-1,g);t.scale.z=1.65;
+ caja(20,17,3,muro,0,0,14,g);caja(21,1,3.6,detalle,0,17,14,g);caja(21,.7,3.6,detalle,0,9,14,g);
+ for(const x of[-9,-4,4,9])caja(1,17,.6,detalle,x,0,15.6,g);
+ puertaArco(g,0,15.7,4,5.5,0x4a2c17);for(const x of[-6.5,6.5]){puertaArco(g,x,15.7,2.4,4,0x4a2c17);puertaArco(g,x,15.7,2,13,0x33586e);caja(2,3,.5,muro,x,6,15.8,g)}
+ const ros=cil(2,2,.4,0x33586e,0,12.5,15.6,g,20);ros.rotation.x=Math.PI/2;ros.position.set(0,13,15.7);
+ for(const[x,h]of torres){caja(5.4,h,5.4,muro,x,0,12,g);for(const y of[h*.55,h-.2])caja(6,.8,6,detalle,x,y,12,g);
+  for(const[dx,dz]of[[0,2.8],[0,-2.8]])caja(1.6,3.2,.3,0x26333d,x+dx,h-4.6,12+dz,g);
+  if(aguja){cono(3.6,aguja,techo,x,h+.6,12,g,8);caja(.3,2,.3,0x333333,x,h+aguja,12,g);caja(1.2,.3,.3,0x333333,x,h+aguja+1,12,g);for(const a of[-2.3,2.3])for(const b of[-2.3,2.3])cono(.6,4,detalle,x+a,h+.6,12+b,g,6)}
+  else{cil(2.2,2.4,3,muro,x,h+.6,12,g,8);bola(2.3,techo,x,h+3.6,12,g);caja(.3,2.4,.3,0x333333,x,h+5.6,12,g)}}
+ if(cupula){cil(5,5,4,muro,0,17,-6,g);const c=bola(5.2,techo,0,21,-6,g);c.scale.y=.85;cil(1,1,2.5,muro,0,25,-6,g)}
+ for(const z of[-10,-4,2])for(const x of[-9.1,9.1])caja(.3,5,2.2,0x33586e,x,5,z,g)}
+const DE={'Catedral de San Pedro':{muro:0xf1e6cc,detalle:0xfffaf0,techo:0x9a5b43,torres:[[-10.5,26]],cupula:true},
+ 'Iglesia La Ermita':{muro:0xf7f5ef,detalle:0x6f93ad,techo:0x54738c,torres:[[0,25],[-9,18],[9,18]],aguja:13},
+ 'Iglesia de San Francisco de Asís':{muro:0xa9553a,detalle:0xe8d9bb,techo:0x7d3f2c,torres:[[10.5,30]]},
+ 'Iglesia de San Nicolas':{muro:0xf3ecdc,detalle:0xc9a15a,techo:0x9a5b43,torres:[[-9,21],[9,21]]}};
+for(const l of HITOS){if(DE[l.n])iglesia(l,DE[l.n]);
+ else{const g=sitio(l,30,30);caja(30,8,30,0xbfb8aa,0,0,0,g);caja(18,118,18,0x8c4a3c,0,8,0,g);for(let y=11;y<124;y+=4)caja(18.4,1.6,18.4,0x33424f,0,y,0,g);for(const x of[-9.2,9.2])caja(.8,118,6,0xd8cfc0,x,8,0,g);caja(12,7,12,0xd8cfc0,0,126,0,g);cil(.2,.5,20,0xcc3a2e,0,133,0,g,6)}}
+
+// ---------- Plaza de Caycedo: senderos, jardines, bancas y estatua ----------
+const palmas=[],arboles=[];
+{const g=new T.Group();g.position.set(plaza.x,0,plaza.z);g.rotation.y=-GIRO;S.add(g);
+ const c=Math.cos(GIRO),n=Math.sin(GIRO),mundo=(u,v)=>[plaza.x+u*c-v*n,plaza.z+u*n+v*c];
+ caja(70,.12,70,0xd9b99b,0,.2,0,g);
+ for(const a of[-1,1])for(const b of[-1,1]){caja(24,.3,24,0x5f8f43,a*18,.2,b*18,g);for(const[u,v]of[[10,10],[26,10],[10,26],[26,26],[18,18]])(u===18?arboles:palmas).push(mundo(a*u,b*v))}
+ for(const k of[-30,-20,-10,10,20,30])for(const lado of[-4.6,4.6]){palmas.push(mundo(k,lado*1.1));palmas.push(mundo(lado*1.1,k))}
+ for(const k of[-25,-15,15,25])for(const lado of[-3.4,3.4])for(const[u,v,w,d]of[[k,lado,3.4,1],[lado,k,1,3.4]]){caja(w,.25,d,0x7a4a28,u,.9,v,g);caja(w>d?w:.25,.7,w>d?.25:d,0x7a4a28,u+(w>d?0:Math.sign(u)*.45),1.2,v+(w>d?Math.sign(v)*.45:0),g);caja(w*.8,.7,d*.8,0x2b2b2b,u,.25,v,g)}
+ cil(4,4.5,.8,0xb9b2a4,0,.2,0,g,8);caja(2.4,4,2.4,0xd8d2c4,0,1,0,g);cil(.5,.8,2.6,0x4d6b5a,0,5,0,g);bola(.55,0x4d6b5a,0,8.1,0,g);const br=caja(.3,1.8,.3,0x4d6b5a,.8,6.4,0,g);br.rotation.z=-.8;
+ solidoRect(plaza.x,plaza.z,5,5,GIRO)}
+
+// ---------- Árboles y palmas en los andenes ----------
+const enEdificio=(x,z)=>solidos.some(q=>x>q.x0-2&&x<q.x1+2&&z>q.z0-2&&z<q.z1+2&&(enPol(q.P,x,z)||enPol(q.P,x+2,z)||enPol(q.P,x-2,z)||enPol(q.P,x,z+2)||enPol(q.P,x,z-2)));
+for(const v of vias){if(!['primaria','secundaria','terciaria'].includes(v.c))continue;const P=pares(v.p);let s=8;
+ for(let i=1;i<P.length;i++){const[a,b]=[P[i-1],P[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!L)continue;
+  for(;s<L;s+=17){const t=s/L,lado=az()<.5?-1:1,o=v.ancho/2+2.4,x=a[0]+(b[0]-a[0])*t-(b[1]-a[1])/L*o*lado,z=a[1]+(b[1]-a[1])*t+(b[0]-a[0])/L*o*lado;
+   if(palmas.length+arboles.length<2600&&Math.hypot(x-plaza.x,z-plaza.z)>50&&aCalle(x,z)>1.6&&!enEdificio(x,z))(az()<.35?palmas:arboles).push([x,z])}
+  s-=L}}
+function siembra(geo,color,lista,y,escala){const m4=new T.InstancedMesh(geo,m(color),lista.length),o=new T.Object3D();
+ lista.forEach(([x,z],i)=>{const k=escala?.85+((i*37)%13)/40:1;o.position.set(x,y*k,z);o.scale.setScalar(k);o.rotation.y=i*2.4;o.updateMatrix();m4.setMatrixAt(i,o.matrix)});m4.frustumCulled=false;S.add(m4)}
+siembra(new T.CylinderGeometry(.22,.34,11,7),0xcfc6ae,palmas,5.5);
+siembra(new T.CylinderGeometry(.2,.23,1.6,7),0x5f8f43,palmas,11.6);
+{const hojas=[];for(let i=0;i<7;i++){const g=new T.ConeGeometry(.55,4.4,4);g.scale(1,1,.18);g.rotateX(Math.PI/2+.38);g.translate(0,-.75,2.05);g.rotateY(i*Math.PI*2/7);hojas.push(g.toNonIndexed())}
+ const pos=[],nor=[];for(const g of hojas){pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));siembra(g,0x3f7d35,palmas,12.6)}
+siembra(new T.CylinderGeometry(.25,.4,3.4,7),0x6b4a30,arboles,1.7,true);
+siembra(new T.IcosahedronGeometry(2.7,1),0x4c7f36,arboles,5,true);
+
+// ---------- Cerros del occidente: Cristo Rey y las Tres Cruces ----------
+function cerro(x,z,r,h,c){const o=new T.Mesh(new T.ConeGeometry(r,h,11,1),new T.MeshLambertMaterial({color:c,fog:false,flatShading:true}));o.position.set(x,h/2-2,z);S.add(o)}
+for(let i=0;i<11;i++)cerro(minx-700-(i%3)*170,minz-200+i*(largo+400)/10,520+(i%4)*90,230+((i*53)%7)*30,i%2?0x6f8a72:0x5f7c68);
+const HITO_C=new T.MeshBasicMaterial({color:0xf5f2ea,fog:false});
+function alto(w,h,d,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),HITO_C);o.position.set(x,y,z);S.add(o)}
+{const x=minx-420,z=250;cerro(x,z,330,190,0x567257);alto(14,14,14,x,190,z);alto(7,38,7,x,215,z);alto(34,5,5,x,223,z);alto(8,8,8,x,239,z)}
+{const x=minx-380,z=minz+150;cerro(x,z,300,170,0x5d7a55);for(const[k,h]of[[-22,30],[0,42],[22,30]]){alto(4,h,4,x,165+h/2,z+k);alto(4,4,16,x,165+h*.8,z+k)}}
 
 // ---------- Vehículos y personas ----------
 const mallas={};
@@ -220,9 +329,10 @@ for(const[id,set]of[['bSube',v=>sube=v],['bBaja',v=>baja=v]]){const b=$(id);b.on
 
 // Colisión: contorno de cada edificio (punto dentro del polígono, con margen r)
 const dentro=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
-const choca=(x,z,r)=>solidos.some(s=>x>s.x0-r&&x<s.x1+r&&z>s.z0-r&&z<s.z1+r&&(dentro(s.P,x,z)||dentro(s.P,x+r,z)||dentro(s.P,x-r,z)||dentro(s.P,x,z+r)||dentro(s.P,x,z-r)));
+const MALLA=new Map();for(const q of solidos)for(let i=Math.floor((q.x0-3)/40);i<=Math.floor((q.x1+3)/40);i++)for(let j=Math.floor((q.z0-3)/40);j<=Math.floor((q.z1+3)/40);j++){const k=i+'_'+j;(MALLA.get(k)||MALLA.set(k,[]).get(k)).push(q)}
+const choca=(x,z,r)=>(MALLA.get(Math.floor(x/40)+'_'+Math.floor(z/40))||[]).some(s=>x>s.x0-r&&x<s.x1+r&&z>s.z0-r&&z<s.z1+r&&(dentro(s.P,x,z)||dentro(s.P,x+r,z)||dentro(s.P,x-r,z)||dentro(s.P,x,z+r)||dentro(s.P,x,z-r)));
 function libre(x,z){for(let r=0;r<200;r+=4)for(let a=0;a<6.3;a+=.5){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!choca(px,pz,2))return[px,pz]}return[x,z]}
-[J.x,J.z]=libre(...Z.inicio);
+[J.x,J.z]=libre(plaza.x-24*Math.sin(GIRO),plaza.z+24*Math.cos(GIRO));J.a=GIRO;
 function cambiar(m2){J.modo=J.modo===m2?'pie':m2;J.v=0;sube=baja=0;
  if(J.modo!=='vuelo'){[J.x,J.z]=libre(J.x,J.z);J.y=0}else J.y=J.y+45;pinta()}
 function pinta(){const v=J.modo==='vuelo';$('bSube').hidden=$('bBaja').hidden=!v;$('bDisparo').hidden=J.modo!=='pie';
@@ -248,7 +358,7 @@ let noche=false;$('hora').onclick=()=>{noche=!noche;const c=noche?0x101a33:0xf6b
  hemi.intensity=noche?.38:.75;sol.intensity=noche?.18:.75;sol.color.setHex(noche?0x9fb6ff:0xffd9a0);
  fachadas.forEach(f=>f.emissive.setHex(noche?0xbbbbbb:0));domo.material.color.setHex(noche?0x1c2a4a:0xffffff);$('hora').textContent=noche?'Atardecer':'Noche'};
 
-$('lista').innerHTML='<p>Calles, edificios, parques, río y nombres de lugares: <b>© OpenStreetMap contributors</b>, licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>, recortados al centro de Cali.</p><p>Texturas, cielo y vehículos tomados de <b>Bogotown</b> (© 2026 Julián Núñez y colaboradores, código MIT). Texturas y cielo: Poly Haven y ambientCG, CC0. Se redujeron, recortaron y recolorearon.</p><p>Vehículos, CC BY 4.0 (creativecommons.org/licenses/by/4.0), adaptados:</p><ul>'+Object.values(A.autos).map(d=>`<li>${d.nombre}, de ${d.autor} (<a href="${d.fuente}" target="_blank" rel="noopener">fuente</a>)</li>`).join('')+'</ul>';
+$('lista').innerHTML='<p>Calles, edificios, parques, río y nombres de lugares: <b>© OpenStreetMap contributors</b>, licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>, recortados al centro de Cali.</p><p>Las casas y locales que completan las manzanas, y sus letreros, son inventados. Los monumentos son versiones simplificadas.</p><p>Texturas, cielo y vehículos tomados de <b>Bogotown</b> (© 2026 Julián Núñez y colaboradores, código MIT). Texturas y cielo: Poly Haven y ambientCG, CC0. Se redujeron, recortaron y recolorearon.</p><p>Vehículos, CC BY 4.0 (creativecommons.org/licenses/by/4.0), adaptados:</p><ul>'+Object.values(A.autos).map(d=>`<li>${d.nombre}, de ${d.autor} (<a href="${d.fuente}" target="_blank" rel="noopener">fuente</a>)</li>`).join('')+'</ul>';
 $('bCred').onclick=()=>$('cred').hidden=false;$('cerrar').onclick=()=>$('cred').hidden=true;
 
 // ---------- Minimapa: base precalculada de la ciudad, centrada en el jugador
